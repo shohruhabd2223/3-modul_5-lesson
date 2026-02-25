@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDP Junior - 5-dars: Inline Keyboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background-color: #ffffff; overflow: hidden; }
+        .font-mono { font-family: 'Fira Code', monospace; }
+        .text-pdp-cyan { color: #00D1D1; }
+        .bg-pdp-cyan { background-color: #00D1D1; }
+        .text-pdp-dark { color: #0F172A; }
+        .bg-pdp-dark { background-color: #0F172A; }
+
+        .slider-window { width: 100%; height: calc(100vh - 80px); position: relative; overflow: hidden; }
+        .slides-wrapper { display: flex; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .slide { min-width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; box-sizing: border-box; text-align: center; overflow-y: auto; }
+
+        /* Branding Logo Fixed */
+        .pdp-logo-fixed { position: fixed; top: 15px; left: 24px; z-index: 100; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+        .pdp-logo-circle { width: 45px; height: 45px; background: #00D1D1; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .pdp-logo-icon { width: 28px; height: 14px; background: #0F172A; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 2px; }
+        .pdp-logo-text { display: flex; flex-direction: column; line-height: 0.9; }
+
+        /* Telegram Mockups */
+        .tg-frame { background: #17212b; border-radius: 20px; border: 8px solid #242f3d; width: 280px; position: relative; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.3); font-family: sans-serif; }
+        .tg-header { background: #242f3d; padding: 10px; display: flex; align-items: center; gap: 8px; color: white; font-size: 12px; font-weight: bold; z-index: 10; }
+        .tg-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; background-color: #0e1621; overflow-y: auto; position: relative; }
+        .msg { background: #182533; color: white; padding: 8px 12px; border-radius: 14px; border-bottom-left-radius: 4px; max-width: 85%; font-size: 12px; align-self: flex-start; line-height: 1.4; position: relative; }
+        .msg-out { background: #2b5278; align-self: flex-end; border-radius: 14px; border-bottom-right-radius: 4px; }
+
+        /* Telegram Keyboards */
+        .tg-kb-default { background: #17212b; padding: 8px; display: grid; gap: 6px; border-top: 1px solid #242f3d; transition: all 0.3s;}
+        .tg-btn-default { background: #242f3d; color: white; padding: 10px; border-radius: 6px; text-align: center; font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+
+        .tg-kb-inline { background: transparent; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; width: 100%; transition: all 0.3s;}
+        .tg-btn-inline { background: rgba(255, 255, 255, 0.1); color: #58a6f0; border: 1px solid rgba(255, 255, 255, 0.05); padding: 8px; border-radius: 8px; text-align: center; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.2s; position: relative; }
+        .tg-row-inline { display: flex; gap: 4px; width: 100%; }
+        .tg-row-inline > div, .tg-row-inline > a { flex: 1; }
+
+        /* Custom Styles for Visual Explanations */
+        .pdp-badge { background: #00D1D1; color: #0F172A; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 10px; }
+        .active-btn { background: rgba(255, 255, 255, 0.2) !important; box-shadow: 0 0 15px rgba(255, 255, 255, 0.2); transform: scale(0.97); }
+        .click-pointer { position: absolute; bottom: -8px; right: 20%; color: #FBBF24; font-size: 20px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 20; animation: clickAnim 1.5s infinite; }
+
+        .tg-alert { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(30, 30, 30, 0.95); color: white; padding: 12px 20px; border-radius: 12px; font-size: 12px; text-align: center; z-index: 30; box-shadow: 0 10px 25px rgba(0,0,0,0.5); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.1); width: 80%; }
+
+        @keyframes clickAnim {
+            0% { transform: scale(1) translateY(0); }
+            50% { transform: scale(0.9) translateY(4px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+
+        /* Annotations */
+        .annotation { position: relative; }
+        .annotation::after { content: ''; position: absolute; border: 2px solid #00D1D1; border-radius: 4px; top: -4px; left: -4px; right: -4px; bottom: -4px; animation: pulse 2s infinite; pointer-events: none; z-index: 5; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 209, 209, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 209, 209, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 209, 209, 0); }
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00D1D1; }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <div class="pdp-logo-fixed">
+        <div class="pdp-logo-circle"><div class="pdp-logo-icon"><span class="text-[8px] text-[#00D1D1] font-bold mt-[-2px] ml-[-1px]">&gt;_</span></div></div>
+        <div class="pdp-logo-text"><span class="text-pdp-dark font-black text-xl tracking-tighter">PDP</span><span class="text-pdp-cyan font-bold text-sm tracking-tight">Junior</span></div>
+    </div>
+
+    <header class="h-[80px] w-full flex items-center justify-end px-6 md:px-12 bg-white z-50 shrink-0 border-b border-gray-100">
+        <div class="flex gap-4 items-center">
+            <button onclick="prevSlide()" class="w-10 h-10 rounded-full border border-gray-200 text-gray-400 hover:border-pdp-cyan hover:text-pdp-cyan flex items-center justify-center transition-all"><i class="fas fa-chevron-left"></i></button>
+            <span id="slide-counter" class="text-sm font-bold text-gray-400 min-w-[70px] text-center">1 / 13</span>
+            <button onclick="nextSlide()" class="w-10 h-10 rounded-full bg-pdp-cyan text-white shadow-lg flex items-center justify-center transition-all active:scale-90"><i class="fas fa-chevron-right"></i></button>
+        </div>
+    </header>
+
+    <main class="slider-window" id="touchArea">
+        <div class="slides-wrapper" id="slidesWrapper">
+
+            <!-- Slide 1: Title -->
+            <div class="slide bg-slate-50">
+                <span class="px-4 py-1 bg-cyan-100 text-pdp-cyan rounded-full text-xs font-bold border border-cyan-200 uppercase tracking-widest mb-4">Dars 5</span>
+                <div class="w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg border border-gray-100 mb-6">
+                    <i class="fas fa-keyboard text-5xl text-pdp-dark"></i>
+                </div>
+                <h1 class="text-5xl md:text-7xl font-black text-pdp-dark leading-tight">Inline Keyboard</h1>
+                <p class="mt-4 text-xl text-gray-500 font-medium max-w-2xl">Telegram botlarda xabarlarga biriktirilgan tugmalar bilan qanday ishlashni vizual o'rganamiz.</p>
+            </div>
+
+            <!-- Slide 2: Types of Keyboards -->
+            <div class="slide">
+                <h2 class="text-4xl font-black text-pdp-dark mb-12">2 xil Keyboard mavjud:</h2>
+                <div class="flex flex-col md:flex-row gap-8 max-w-4xl w-full">
+                    <div class="flex-1 bg-slate-50 p-10 rounded-3xl border border-gray-200 shadow-sm flex flex-col items-center">
+                        <i class="far fa-window-maximize text-6xl text-gray-400 mb-6"></i>
+                        <h3 class="text-2xl font-bold text-pdp-dark">1. Default Keyboard</h3>
+                        <p class="mt-4 text-gray-500">Klaviatura o'rnida chiqadigan oddiy tugmalar. Avvalgi darslarda o'rganganmiz.</p>
+                    </div>
+                    <div class="flex-1 bg-cyan-50 p-10 rounded-3xl border border-cyan-100 shadow-lg flex flex-col items-center relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 w-24 h-24 bg-pdp-cyan/20 rounded-full blur-2xl"></div>
+                        <i class="far fa-comment-dots text-6xl text-pdp-cyan mb-6 relative z-10"></i>
+                        <h3 class="text-2xl font-bold text-pdp-dark relative z-10">2. Inline Keyboard</h3>
+                        <p class="mt-4 text-gray-600 relative z-10">To'g'ridan-to'g'ri xabarning o'ziga yopishtirilgan (ichidagi) tugmalar.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3: Visual Comparison -->
+            <div class="slide bg-slate-900 text-white">
+                <h2 class="text-3xl font-bold mb-8 mt-10">Bu ikkala klaviaturalarning farqi nimada?</h2>
+                <div class="flex flex-col md:flex-row gap-8 md:gap-12 items-start justify-center w-full">
+
+                    <!-- Default Keyboard Mockup -->
+                    <div class="flex flex-col items-center max-w-xs">
+                        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 mb-4 h-24 flex items-center text-center shadow-lg">
+                            <p class="text-sm text-gray-300"><span class="text-pdp-cyan font-bold">Default:</span> Odatdagi harf yozadigan klaviatura o'rnini egallaydi va ekranning doim eng pastki qismida turadi.</p>
+                        </div>
+                        <div class="tg-frame border-slate-700 h-[340px]">
+                            <div class="tg-body justify-end">
+                                <div class="msg">Botga xush kelibsiz! Menuni tanlang:</div>
+                            </div>
+                            <!-- Highlighted Default KB -->
+                            <div class="tg-kb-default border-2 border-pdp-cyan shadow-[0_0_20px_rgba(0,209,209,0.3)] relative z-10 rounded-b-[10px]">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="tg-btn-default">🏢 Kompaniya</div>
+                                    <div class="tg-btn-default">📞 Kontakt</div>
+                                </div>
+                                <div class="tg-btn-default">⚙️ Sozlamalar</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-4xl text-pdp-cyan hidden md:flex h-full items-center mt-32"><i class="fas fa-exchange-alt"></i></div>
+
+                    <!-- Inline Keyboard Mockup -->
+                    <div class="flex flex-col items-center max-w-xs">
+                        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 mb-4 h-24 flex items-center text-center shadow-lg">
+                            <p class="text-sm text-gray-300"><span class="text-pdp-cyan font-bold">Inline:</span> To'g'ridan-to'g'ri xabar ostiga yopishtiriladi va qolgan xabarlar bilan birga tepaga harakatlanadi.</p>
+                        </div>
+                        <div class="tg-frame border-slate-700 h-[340px]">
+                            <div class="tg-body justify-start pt-10">
+                                <div class="msg" style="max-width: 90%;">
+                                    <b>PDP Academy</b><br>
+                                    8 yillik tajribaga ega o'quv markaz.
+
+                                    <!-- Highlighted Inline KB -->
+                                    <div class="tg-kb-inline mt-3 border-2 border-pdp-cyan rounded-xl p-1 shadow-[0_0_20px_rgba(0,209,209,0.3)] relative z-10 bg-[#17212b]/50">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">👍 Like</div>
+                                            <div class="tg-btn-inline">👎 Dislike</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">🌐 Saytga o'tish</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-[#17212b] p-3 text-center text-gray-500 text-xs border-t border-slate-700">Xabar yozish...</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 4: Asosiy menyudan o'tish (Visualizing the Result) -->
+            <div class="slide">
+                <h2 class="text-3xl font-bold text-pdp-dark mb-8 mt-10">Asosiy menyudan Ichki menyuga o'tish</h2>
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1-qadam: Asosiy menyu (Default Keyboard) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[360px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-end pb-2">
+                                <div class="w-full text-center text-gray-500 text-[10px] mb-2 font-bold">January 19</div>
+                                <div class="msg msg-out">/start</div>
+                                <div class="msg">Salom botga xush kelibsiz</div>
+                            </div>
+
+                            <!-- Input Bar -->
+                            <div class="bg-[#17212b] border-t border-slate-700 flex items-center gap-2 px-3 py-2">
+                                <div class="bg-[#2b5278] text-white text-[10px] px-3 py-1.5 rounded-full font-bold cursor-pointer">Menu</div>
+                                <i class="fas fa-paperclip text-gray-400 text-sm ml-1"></i>
+                                <div class="flex-1 text-[#6b7c8f] text-[11px] ml-1 font-mono">Write a message...</div>
+                                <i class="far fa-smile text-gray-400 text-sm"></i>
+                                <i class="fas fa-microphone text-gray-400 text-sm"></i>
+                            </div>
+
+                            <!-- Default Keyboard (Asosiy menyu) -->
+                            <div class="tg-kb-default" style="padding: 6px; gap: 4px; border-top: none;">
+                                <div class="grid grid-cols-3 gap-1">
+                                    <div class="tg-btn-default text-[10px] py-3 px-1">help</div>
+                                    <div class="tg-btn-default text-[10px] py-3 px-1 bg-[#2b5278] relative active-btn">
+                                        about me
+                                        <i class="fas fa-hand-pointer click-pointer"></i>
+                                    </div>
+                                    <div class="tg-btn-default text-[10px] py-3 px-1">media url</div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-gray-500 font-mono text-xs font-bold">1. Default klaviaturadan tanlash</span>
+                    </div>
+
+                    <div class="text-3xl text-pdp-cyan hidden md:block"><i class="fas fa-arrow-right"></i></div>
+
+                    <!-- 2-qadam: About me (Inline Keyboard) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[360px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-end pb-4">
+                                <div class="w-full text-center text-gray-500 text-[10px] mb-2 font-bold">January 20</div>
+                                <div class="msg msg-out">/start</div>
+                                <div class="msg">Salom botga xush kelibsiz</div>
+                                <div class="msg msg-out mt-2">about me</div>
+                                <div class="msg" style="max-width: 90%;">
+                                    Men haqimda ma'lumot
+                                    <!-- Changed annotation class and specific fullname color here based on user request -->
+                                    <div class="tg-kb-inline mt-2">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Fullname</div>
+                                            <div class="tg-btn-inline">Photo</div>
+                                            <div class="tg-btn-inline">Job</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Input Bar (Default Keyboard Removed) -->
+                            <div class="bg-[#17212b] border-t border-slate-700 flex items-center gap-2 px-3 py-2">
+                                <div class="bg-[#2b5278] text-white text-[10px] px-3 py-1.5 rounded-full font-bold cursor-pointer">Menu</div>
+                                <i class="fas fa-paperclip text-gray-400 text-sm ml-1"></i>
+                                <div class="flex-1 text-[#6b7c8f] text-[11px] ml-1 font-mono">Write a message...</div>
+                                <i class="far fa-smile text-gray-400 text-sm"></i>
+                                <i class="fas fa-microphone text-gray-400 text-sm"></i>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-pdp-cyan font-mono text-xs font-bold">2. Eski klaviatura o'chadi, xabar ichida chiqadi</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 5: Fullname & Job (Text response) -->
+            <div class="slide bg-slate-900 text-white">
+                <h2 class="text-3xl font-bold mb-6 text-pdp-cyan mt-10">Matnli javob qaytarish</h2>
+                <p class="text-gray-400 mb-8 font-medium max-w-2xl text-center">Inline tugma bosilganda darhol bot orqali oddiy matnli xabar chiqarish mumkin.</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[340px]">
+                        <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                        <div class="tg-body justify-end pb-8">
+                            <div class="msg" style="max-width: 90%;">
+                                Men haqimda ma'lumot
+                                <div class="tg-kb-inline mt-2">
+                                    <div class="tg-row-inline">
+                                        <div class="tg-btn-inline active-btn text-white">
+                                            Fullname
+                                            <i class="fas fa-hand-pointer click-pointer"></i>
+                                        </div>
+                                        <div class="tg-btn-inline">Photo</div>
+                                        <div class="tg-btn-inline">Job</div>
+                                    </div>
+                                    <div class="tg-row-inline">
+                                        <div class="tg-btn-inline">Back</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="msg mt-4 animate-bounce">Mening ismim Shohruh Abdurahmon</div>
+                        </div>
+                    </div>
+
+                    <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[340px]">
+                        <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                        <div class="tg-body justify-end pb-8">
+                            <div class="msg" style="max-width: 90%;">
+                                Men haqimda ma'lumot
+                                <div class="tg-kb-inline mt-2">
+                                    <div class="tg-row-inline">
+                                        <div class="tg-btn-inline">Fullname</div>
+                                        <div class="tg-btn-inline">Photo</div>
+                                        <div class="tg-btn-inline active-btn text-white">
+                                            Job
+                                            <i class="fas fa-hand-pointer click-pointer"></i>
+                                        </div>
+                                    </div>
+                                    <div class="tg-row-inline">
+                                        <div class="tg-btn-inline">Back</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="msg mt-4 animate-bounce">Python Developer</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 6: Mustaqil ish - Back button to Default Keyboard -->
+            <div class="slide bg-yellow-50/50">
+                <span class="px-4 py-1 bg-yellow-100 text-yellow-600 rounded-full text-xs font-bold border border-yellow-200 uppercase tracking-widest mb-4 mt-8">Topshiriq</span>
+                <h2 class="text-3xl font-bold text-pdp-dark mb-4">Mustaqil ish: Asosiy menyuga qaytish</h2>
+                <p class="text-gray-500 mb-8 font-medium max-w-3xl"><b>Back</b> tugmasini bosganda, hozirgi inline menyu xabari o'chib ketishi va eski asosiy menyu (Default Keyboard) qaytib chiqishi kerak.</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1. Ichki menyu (Back tugmasi bosiladi) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-end pb-4">
+                                <div class="msg msg-out mt-2">about me</div>
+                                <div class="msg" style="max-width: 90%;">
+                                    Men haqimda ma'lumot
+                                    <div class="tg-kb-inline mt-2">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Fullname</div>
+                                            <div class="tg-btn-inline">Photo</div>
+                                            <div class="tg-btn-inline">Job</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                Back
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:45%"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-[#17212b] border-t border-slate-700 flex items-center gap-2 px-3 py-2">
+                                <div class="bg-[#2b5278] text-white text-[10px] px-3 py-1.5 rounded-full font-bold cursor-pointer">Menu</div>
+                                <div class="flex-1 text-[#6b7c8f] text-[11px] ml-1 font-mono">Write a message...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-3xl text-pdp-cyan hidden md:block"><i class="fas fa-arrow-right"></i></div>
+
+                    <!-- 2. Asosiy menyu qaytdi -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-end pb-2">
+                                <div class="msg msg-out mt-2">Back</div>
+                                <div class="msg">Asosiy menyuga qaytdingiz. Menuni tanlang:</div>
+                            </div>
+                            <!-- Default Keyboard (Asosiy menyu) -->
+                            <div class="tg-kb-default" style="padding: 6px; gap: 4px; border-top: none;">
+                                <div class="grid grid-cols-3 gap-1">
+                                    <div class="tg-btn-default text-[10px] py-3 px-1">help</div>
+                                    <div class="tg-btn-default text-[10px] py-3 px-1">about me</div>
+                                    <div class="tg-btn-default text-[10px] py-3 px-1">media url</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 7: Photo (Delete message & send photo) -->
+            <div class="slide">
+                <h2 class="text-3xl font-bold text-pdp-dark mb-6 mt-10">Rasmli javob qaytarish (Eskisini o'chirish)</h2>
+                <p class="text-gray-500 mb-8 font-medium max-w-3xl">"Photo" tugmasi bosilganda oldingi xabarni (menyuni) to'liq o'chirib tashlab, yangi rasm va yangi tugmalar to'plamini jo'natish mantiqi.</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1. Menyu -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-body justify-end pb-4">
+                                <div class="msg" style="max-width: 90%;">
+                                    Men haqimda ma'lumot
+                                    <div class="tg-kb-inline mt-2">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Fullname</div>
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                Photo
+                                                <i class="fas fa-hand-pointer click-pointer" style="right: 35%"></i>
+                                            </div>
+                                            <div class="tg-btn-inline">Job</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-3xl text-red-500 hidden md:flex flex-col items-center">
+                        <i class="fas fa-trash-alt mb-2"></i>
+                        <i class="fas fa-arrow-right text-pdp-cyan"></i>
+                    </div>
+
+                    <!-- 2. Rasm -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-body justify-end pb-4">
+                                <!-- Photo message -->
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[90%] align-self-start relative">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2" alt="Mentor">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">👍 Like</div>
+                                            <div class="tg-btn-inline">👎 Dislike</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">◀️ Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 8: Alerts (Like) -->
+            <div class="slide bg-slate-900 text-white">
+                <h2 class="text-3xl font-bold mb-4 text-pdp-cyan mt-10">Oddiy Xabar vs Qalqib chiquvchi xabar (Alert)</h2>
+                <p class="text-gray-400 mb-8 font-medium max-w-4xl">Telegramda tugma bosilganda 2 xil javob qaytarish mumkin: Oddiy bildirishnoma (Toast) yoki ekranni to'sib chiqadigan Alert (OK tugmasi bilan).</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1. show_alert=False (Oddiy bildirishnoma) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center shadow-lg h-[360px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-center pb-4 relative">
+
+                                <!-- Telegram Toast (show_alert=False) -->
+                                <div class="absolute top-[40%] left-1/2 transform -translate-x-1/2 bg-black/80 text-white px-4 py-2 rounded-[20px] text-xs font-medium z-30 whitespace-nowrap shadow-xl">
+                                    Siz like bosdingiz 👍
+                                </div>
+
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[95%] align-self-center relative">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                👍 Like
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:10%"></i>
+                                            </div>
+                                            <div class="tg-btn-inline">👎 Dislike</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">◀️ Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-gray-500 font-mono text-xs font-bold bg-white px-3 py-1 rounded-full border border-gray-200">1-marta (show_alert=False)</span>
+                    </div>
+
+                    <div class="text-3xl text-gray-600 hidden md:block font-bold">VS</div>
+
+                    <!-- 2. show_alert=True (Alert oynasi) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center shadow-lg h-[360px]">
+                            <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                            <div class="tg-body justify-center pb-4 relative">
+
+                                <!-- Fake Alert Box (show_alert=True) -->
+                                <div class="tg-alert">
+                                    Siz like tugmasini qaytarib oldingiz 😔
+                                    <div class="mt-3 text-[#58a6f0] font-bold text-sm cursor-pointer border-t border-white/10 pt-2">OK</div>
+                                </div>
+
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[95%] align-self-center relative opacity-70">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                👍 Like
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:10%"></i>
+                                            </div>
+                                            <div class="tg-btn-inline">👎 Dislike</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">◀️ Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-pdp-cyan font-mono text-xs font-bold bg-[#0F172A] px-3 py-1 rounded-full border border-slate-700">2-marta (show_alert=True)</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 9: Mustaqil ish - Dislike logic -->
+            <div class="slide bg-yellow-50/50">
+                <span class="px-4 py-1 bg-yellow-100 text-yellow-600 rounded-full text-xs font-bold border border-yellow-200 uppercase tracking-widest mb-4 mt-8">Topshiriq</span>
+                <h2 class="text-3xl font-bold text-pdp-dark mb-4">Mustaqil ish: Dislike mantiqi</h2>
+                <p class="text-gray-500 mb-8 font-medium max-w-4xl">Xuddi <b>Like</b> tugmasida bo'lgani kabi, endi <b>Dislike</b> tugmasi uchun ham o'xshash mantiq yozing. (1-marta bosganda Toast, 2-marta bosganda Alert chiqishi kerak).</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1. show_alert=False (Dislike 1-marta) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center shadow-lg h-[340px]">
+                            <div class="tg-body justify-center pb-4 relative">
+
+                                <div class="absolute top-[40%] left-1/2 transform -translate-x-1/2 bg-black/80 text-white px-4 py-2 rounded-[20px] text-xs font-medium z-30 whitespace-nowrap shadow-xl">
+                                    Siz dislike bosdingiz 👎
+                                </div>
+
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[95%] align-self-center relative">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">👍 Like</div>
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                👎 Dislike
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:10%"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-gray-500 font-mono text-xs font-bold">1-marta bosilganda (Toast)</span>
+                    </div>
+
+                    <div class="text-3xl text-gray-300 hidden md:block font-bold">YOKI</div>
+
+                    <!-- 2. show_alert=True (Dislike 2-marta) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center shadow-lg h-[340px]">
+                            <div class="tg-body justify-center pb-4 relative">
+
+                                <div class="tg-alert">
+                                    Siz dislike ni qaytarib oldingiz 🤔
+                                    <div class="mt-3 text-[#58a6f0] font-bold text-sm cursor-pointer border-t border-white/10 pt-2">OK</div>
+                                </div>
+
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[95%] align-self-center relative opacity-70">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">👍 Like</div>
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                👎 Dislike
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:10%"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="mt-2 text-gray-500 font-mono text-xs font-bold">2-marta bosilganda (Alert)</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 10: Ortga (Back logic original context) -->
+            <div class="slide bg-yellow-50/50">
+                <span class="px-4 py-1 bg-yellow-100 text-yellow-600 rounded-full text-xs font-bold border border-yellow-200 uppercase tracking-widest mb-4 mt-8">Topshiriq</span>
+                <h2 class="text-3xl font-bold mb-4 text-pdp-dark">Mustaqil ish: Ortga qaytish</h2>
+                <p class="text-gray-500 mb-8 font-medium max-w-3xl">Rasmli menyudan (xabardan) "Back" tugmasini bosganda joriy rasm xabari o'chib ketib, asosiy menyu chiqishi kerak. Buni mustaqil bajaring!</p>
+
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full">
+
+                    <!-- 1. Ichki Menyu (Photo) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-body justify-center pb-4">
+                                <div class="bg-[#182533] p-1 pb-2 rounded-xl max-w-[95%] align-self-center relative">
+                                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300" class="w-full h-40 object-cover rounded-lg mb-2">
+
+                                    <div class="tg-kb-inline mt-2 px-1">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">👍 Like</div>
+                                            <div class="tg-btn-inline">👎 Dislike</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline active-btn text-white">
+                                                ◀️ Back
+                                                <i class="fas fa-hand-pointer click-pointer" style="right:45%"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-3xl text-pdp-cyan hidden md:block"><i class="fas fa-arrow-right"></i></div>
+
+                    <!-- 2. Asosiy Menyu (About me) -->
+                    <div class="flex flex-col items-center">
+                        <div class="tg-frame border-slate-700 scale-[0.85] md:scale-100 origin-center h-[350px]">
+                            <div class="tg-body justify-end pb-4">
+                                <div class="msg" style="max-width: 90%;">
+                                    Men haqimda ma'lumot
+                                    <div class="tg-kb-inline mt-2">
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Fullname</div>
+                                            <div class="tg-btn-inline">Photo</div>
+                                            <div class="tg-btn-inline">Job</div>
+                                        </div>
+                                        <div class="tg-row-inline">
+                                            <div class="tg-btn-inline">Back</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 11: URL Links -->
+            <div class="slide bg-slate-900 text-white">
+                <h2 class="text-3xl font-bold text-pdp-cyan mb-6">Havola (Link) biriktirilgan tugmalar</h2>
+                <p class="text-gray-400 mb-8 font-medium max-w-2xl">Bu turdagi tugmalar bosilganda Telegram ichida javob qaytmaydi, balki to'g'ridan-to'g'ri ko'rsatilgan veb-saytga (yoki ilovaga) o'tkazib yuboradi.</p>
+
+                <div class="flex flex-col md:flex-row gap-10 items-center justify-center w-full">
+
+                    <div class="tg-frame border-slate-700 scale-[0.95] md:scale-100 origin-center shadow-xl" style="height: 380px;">
+                        <div class="tg-header"><div class="pdp-badge">JUNIOR</div><span class="ml-2">My Portfolio Bot</span></div>
+                        <div class="tg-body justify-end pb-8">
+                            <div class="msg" style="max-width: 95%;">
+                                Bizning ijtimoiy tarmoqlar:
+                                <div class="tg-kb-inline mt-2">
+                                    <div class="tg-row-inline">
+                                        <a href="https://www.instagram.com/shohruh_abdurahmon/" target="_blank" class="tg-btn-inline flex flex-col sm:flex-row items-center justify-center gap-1">
+                                            <span>Instagram</span> <i class="fas fa-external-link-alt text-[8px] sm:mt-[-6px]"></i>
+                                        </a>
+                                        <a href="https://www.youtube.com/@Shoxdev" target="_blank" class="tg-btn-inline flex flex-col sm:flex-row items-center justify-center gap-1">
+                                            <span>YouTube</span> <i class="fas fa-external-link-alt text-[8px] sm:mt-[-6px]"></i>
+                                        </a>
+                                    </div>
+                                    <div class="tg-row-inline">
+                                        <a href="https://t.me/shohruh_abdurahmon" target="_blank" class="tg-btn-inline flex flex-col sm:flex-row items-center justify-center gap-1">
+                                            <span>Telegram</span> <i class="fas fa-external-link-alt text-[8px] sm:mt-[-6px]"></i>
+                                        </a>
+                                    </div>
+                                    <div class="tg-row-inline">
+                                        <div class="tg-btn-inline">Back</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Slide 12: Homework -->
+            <div class="slide bg-slate-50">
+                <div class="max-w-4xl w-full bg-white p-10 md:p-14 rounded-[3rem] shadow-2xl border-t-8 border-pdp-cyan text-left relative">
+                    <h2 class="text-4xl font-black text-pdp-dark mb-2 uppercase tracking-tighter">🏠 Homework</h2>
+                    <p class="text-pdp-cyan font-bold text-xl mb-8">O'zimiz haqimizda (Portfolio) bot yaratamiz.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-play"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-pdp-dark">1. /start va Asosiy Menyu</h4>
+                                    <p class="text-xs text-gray-500 mt-1">Botga start bosilganda <b>Inline keyboard</b> chiqishi kerak: "About me", "Media url", "Family".</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 shrink-0"><i class="fas fa-user"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-pdp-dark">2. About me bo'limi</h4>
+                                    <p class="text-xs text-gray-500 mt-1">Yangi tugmalar: "Text" (Ism familiya chiqadi), "Photo" (Rasmingizni jo'natadi), "Back". Eski xabar o'chib ketsin.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 shrink-0"><i class="fas fa-link"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-pdp-dark">3. Media URL bo'limi</h4>
+                                    <p class="text-xs text-gray-500 mt-1">Ijtimoiy tarmoqlaringizga (Insta, Tg, YouTube) ssilka (url) biriktirilgan tugmalar yarating.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0"><i class="fas fa-home"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-pdp-dark">4. Ortga qaytish (Back)</h4>
+                                    <p class="text-xs text-gray-500 mt-1">Har bir ichki menyuda <b>Back</b> tugmasi bo'lishi va u bosilganda yana Asosiy menyuga qaytishi shart.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 13: Final -->
+            <div class="slide">
+                <div class="w-32 h-32 bg-pdp-cyan rounded-full flex items-center justify-center mb-8 shadow-2xl">
+                    <i class="fas fa-check-double text-5xl text-white"></i>
+                </div>
+                <h1 class="text-5xl md:text-6xl font-black text-pdp-dark mb-4">Mavzu shulardan iborat edi.</h1>
+                <p class="text-2xl text-gray-400 max-w-lg mb-12 font-medium">Savollaringiz bormi?</p>
+                <button onclick="currentSlide=0; update()" class="bg-pdp-dark text-white px-10 py-4 rounded-full font-bold uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center gap-3">
+                    <i class="fas fa-redo"></i> Boshiga qaytish
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        let currentSlide = 0;
+        const wrapper = document.getElementById('slidesWrapper');
+        const counter = document.getElementById('slide-counter');
+        const total = document.querySelectorAll('.slide').length;
+
+        function update() {
+            wrapper.style.transform = `translateX(-${currentSlide * 100}%)`;
+            counter.innerText = `${currentSlide + 1} / ${total}`;
+        }
+
+        function nextSlide() { if(currentSlide < total - 1) { currentSlide++; update(); } }
+        function prevSlide() { if(currentSlide > 0) { currentSlide--; update(); } }
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if(e.key === 'ArrowLeft') prevSlide();
+        });
+
+        // Touch swipe mechanics for mobile
+        let touchStartX = 0;
+        const touchArea = document.getElementById('touchArea');
+        touchArea.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+        touchArea.addEventListener('touchend', e => {
+            let touchEndX = e.changedTouches[0].screenX;
+            if (touchStartX - touchEndX > 50) nextSlide();
+            if (touchEndX - touchStartX > 50) prevSlide();
+        });
+
+        // Initialize counter
+        update();
+    </script>
+</body>
+</html>
